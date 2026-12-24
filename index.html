@@ -3067,15 +3067,80 @@ const nf=(v,u)=>{const r=['كجم','لتر'].includes(u)?Math.round(v*100)/100:M
 function renderAdmin(){
   const nNew=DB.orders.filter(o=>o.status==='new').length,cN=DB.calls.filter(c=>!c.done).length,low=Object.entries(DB.stock).filter(([k,s])=>s.qty-(consumed(salesFor(today()).items)[k]||0)<=s.min).length;
   if(!me()){logout();return}
-  const nav=isMgr()?[['today','◎','النهارده'],['wboard','🧑‍🍳','شاشة الويتر',nNew],['orders','◫','كل الطلبات'],['tables','▦','الترابيزات',cN],['inv','▤','الجرد',low],['menu','☰','المنيو'],['history','🗓','الأيام اللي فاتت'],['staff','👥','الموظفين'],['log','📜','سجل العمليات']]
-    :[['wboard','🧑‍🍳','الطلبات',nNew],['tables','▦','الترابيزات',cN]];
+  const nav=isMgr()?[['today','◎','النهارده'],['wboard','🧑‍🍳','شاشة الويتر',nNew],['orders','◫','كل الطلبات'],['tables','▦','الترابيزات',cN],['inv','▤','الجرد',low],['menu','☰','المنيو'],['history','🗓','الأيام اللي فاتت'],['staff','👥','الموظفين'],['log','📜','سجل العمليات'],['bar','🖨️','طباعة البار',BAR.on?'ON':0]]
+    :[['wboard','🧑‍🍳','الطلبات',nNew],['tables','▦','الترابيزات',cN],['bar','🖨️','طباعة البار',BAR.on?'ON':0]];
   if(!nav.some(n=>n[0]===view))view=nav[0][0];
   $('#side').innerHTML=`<div class="logo"><div class="seal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--gold2)"><path d="M5 9h11v4a5.5 5.5 0 0 1-11 0V9Z"/><path d="M16 10.5h1.5a2.3 2.3 0 0 1 0 4.6H16"/><path d="M8 3.5c-.8 1 .8 2-.1 3M11.5 3.5c-.8 1 .8 2-.1 3"/></svg></div><div><b style="font-size:22px;font-family:var(--ard);letter-spacing:0">كنكة</b><small>${isMgr()?'ADMIN':'STAFF'}</small></div></div>
   ${nav.map(([k,i,t,b])=>`<button class="nv ${view===k?'on':''}" onclick="go('${k}')"><span>${i}</span>${t}${b?`<span class="bd">${b}</span>`:''}</button>`).join('')}
   <div class="foot"><div class="nv" style="cursor:default"><span>👤</span>${esc(me().name)} <small style="color:var(--dim);margin-inline-start:auto">${isMgr()?'مدير':'ويتر'}</small></div><a class="nv" href="#">↗ الموقع</a><button class="nv" onclick="logout()">⎋ خروج</button></div>`;
-  ({today:vToday,wboard:vBoard,orders:vOrders,tables:vTables,inv:vInv,menu:vMenu,history:vHist,staff:vStaff,log:vLog})[view]();
+  ({today:vToday,wboard:vBoard,orders:vOrders,tables:vTables,inv:vInv,menu:vMenu,history:vHist,staff:vStaff,log:vLog,bar:vBar})[view]();
 }
 window._seed=seed;window.save=save;Object.defineProperty(window,'DB',{get:()=>DB,set:v=>DB=v});
+
+/* ================= BAR PRINTER ================= */
+const BAR=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('kn_bar')||'{}')}catch(e){}return Object.assign({on:false,w:80,since:0,done:{},cx:{},hist:[]},o)})();
+const barSave=()=>{try{const d={};Object.keys(BAR.done).slice(-400).forEach(k=>d[k]=1);BAR.done=d;BAR.hist=BAR.hist.slice(0,30);localStorage.setItem('kn_bar',J(BAR))}catch(e){}};
+let barQ=[],barBusy=false;
+function ticketHTML(o,kind){
+  const w=BAR.w===58?'58mm':'80mm',big=BAR.w===58?'34px':'44px';
+  const items=(o.items||[]).map(i=>`<tr><td class="q">${i.q}×</td><td>${esc(i.name)}</td></tr>`).join('');
+  return `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>
+  @page{size:${w} auto;margin:0}*{box-sizing:border-box}body{margin:0;width:${w};padding:3mm 3mm 6mm;font-family:Tahoma,Arial,sans-serif;color:#000;font-size:15px}
+  .c{text-align:center}.h{font-size:13px;letter-spacing:.2em}.t{font-size:${big};font-weight:900;line-height:1;margin:6px 0}.k{display:inline-block;border:2px solid #000;padding:2px 10px;font-weight:900;font-size:18px;margin:4px 0}
+  hr{border:0;border-top:2px dashed #000;margin:7px 0}table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top;font-size:17px;font-weight:700}td.q{width:42px;font-size:19px}
+  .n{border:2px solid #000;padding:5px;margin-top:6px;font-weight:700}.s{font-size:12px;display:flex;justify-content:space-between}.x{text-decoration:line-through}
+  </style></head><body><div class="c h">KANAKA · كنكة</div>
+  ${kind==='cancel'?'<div class="c"><span class="k">❌ إلغاء طلب — وقّف التحضير</span></div>':''}
+  <div class="c t">ترابيزة ${o.table}</div>
+  <div class="s"><span>#${esc(o.id)}</span><span>${hm(o.t)}</span></div>
+  <div class="s"><span>${esc(o.by||'')}</span><span>${new Date(o.t).toLocaleDateString('ar-EG')}</span></div><hr>
+  <table class="${kind==='cancel'?'x':''}">${items}</table>
+  ${o.note?`<div class="n">📝 ${esc(o.note)}</div>`:''}
+  ${kind==='cancel'&&o.cancelWhy?`<div class="n">السبب: ${esc(o.cancelWhy)}</div>`:''}
+  <hr><div class="c" style="font-size:12px">${kind==='re'?'نسخة تانية · ':''}${hm(Date.now())}</div></body></html>`;
+}
+function barPrint(o,kind){barQ.push([o,kind]);barRun()}
+function barRun(){if(barBusy||!barQ.length)return;barBusy=true;const[o,kind]=barQ.shift();
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:-9999px;width:0;height:0;border:0';document.body.appendChild(f);
+  const d=f.contentWindow.document;d.open();d.write(ticketHTML(o,kind));d.close();
+  setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}
+    BAR.hist.unshift({id:o.id,table:o.table,kind:kind||'new',at:Date.now()});barSave();if(view==='bar'&&lastMode==='admin'&&!modalOpen())renderAdmin();
+    setTimeout(()=>{f.remove();barBusy=false;barRun()},1500)},350)}
+function barCheck(){if(!BAR.on||!PIN||!READY)return;let ch=false;
+  DB.orders.slice().sort((a,b)=>a.t-b.t).forEach(o=>{
+    if(!BAR.done[o.id]&&o.t>=BAR.since&&o.status!=='cancel'){BAR.done[o.id]=1;ch=true;barPrint(o,'new')}
+    else if(o.status==='cancel'&&BAR.done[o.id]&&!BAR.cx[o.id]){BAR.cx[o.id]=1;ch=true;barPrint(o,'cancel')}});
+  if(ch)barSave()}
+setInterval(barCheck,1500);
+window.barToggle=()=>{BAR.on=!BAR.on;if(BAR.on){BAR.since=Date.now();DB.orders.forEach(o=>{BAR.done[o.id]=1;if(o.status==='cancel')BAR.cx[o.id]=1})}barSave();addLog(BAR.on?'شغّل طباعة البار على جهاز':'وقّف طباعة البار على جهاز');save();renderAdmin();toast(BAR.on?'🖨️ الطباعة شغالة — أي طلب جديد هيطلع ورقة':'الطباعة وقفت على الجهاز ده')};
+window.barWidth=w=>{BAR.w=w;barSave();renderAdmin()};
+window.barTest=()=>barPrint({id:'TEST',table:7,t:Date.now(),by:'تجربة طابعة',items:[{q:2,name:'قهوة تركي (كبير)'},{q:1,name:'إسبريسو (دبل)'}],note:'دي ورقة تجربة'},'new');
+window.barRe=id=>{const o=DB.orders.find(x=>x.id===id);if(o)barPrint(o,o.status==='cancel'?'cancel':'re')};
+function vBar(){
+  const recent=DB.orders.filter(o=>o.t>Date.now()-12*36e5).slice(0,25);
+  $('#main').innerHTML=head('طباعة البار','الجهاز اللي على البار بيطبع ورقة لكل طلب جديد أول ما يتعمل')+`
+  <div class="pn" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;border:1px solid ${BAR.on?'rgba(46,160,90,.5)':'var(--line)'}">
+    <div style="font-size:44px">${BAR.on?'🟢':'⚪'}</div>
+    <div style="flex:1;min-width:220px"><h3 style="margin:0">${BAR.on?'الطباعة شغالة على الجهاز ده':'الطباعة مقفولة على الجهاز ده'}</h3>
+      <p style="color:var(--mut);font-size:14px;margin:6px 0 0">${BAR.on?'سيب الصفحة دي مفتوحة. أي طلب جديد من QR أو من الويتر هيطلع ورقة، ولو المدير لغى طلب هتطلع ورقة إلغاء.':'شغّلها على الكمبيوتر اللي متوصل بطابعة البار بس، عشان الورق مايطلعش مرتين.'}</p></div>
+    <button class="btn ${BAR.on?'btn-ghost':'btn-gold'}" onclick="barToggle()">${BAR.on?'وقّف الطباعة':'🖨️ شغّل الطباعة هنا'}</button>
+  </div>
+  <div class="two" style="margin-top:18px">
+   <div class="pn"><h3>الطابعة</h3>
+    <div style="display:flex;gap:8px;margin:10px 0 14px">${[80,58].map(w=>`<button class="chip ${BAR.w===w?'on':''}" onclick="barWidth(${w})">ورق ${w} مم</button>`).join('')}</div>
+    <button class="btn btn-ghost" onclick="barTest()">اطبع ورقة تجربة</button>
+    <div style="margin-top:16px;font-size:13px;color:var(--mut);line-height:1.9">
+     <b style="color:var(--cream)">عشان يطبع لوحده من غير ما تطلع شاشة الطباعة:</b><br>
+     ١. خلي طابعة البار هي الطابعة الأساسية في ويندوز (Default printer).<br>
+     ٢. اعمل اختصار لكروم على سطح المكتب، وفي خصائصه (Properties) زوّد في آخر خانة Target:<br>
+     <code style="direction:ltr;display:inline-block;background:var(--g0);padding:4px 8px;border-radius:6px;margin:4px 0">--kiosk-printing</code><br>
+     ٣. افتح الموقع من الاختصار ده، وادخل هنا، ودوس "شغّل الطباعة هنا".</div>
+   </div>
+   <div class="pn"><h3>آخر ورق اتطبع</h3>${BAR.hist.length?BAR.hist.slice(0,12).map(h=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2);font-size:14px"><span>${h.kind==='cancel'?'❌ إلغاء':h.kind==='re'?'↻ نسخة':'🧾'} #${esc(h.id)} · ترابيزة ${h.table}</span><span class="num" style="color:var(--dim)">${hm(h.at)}</span></div>`).join(''):'<p style="color:var(--dim)">لسه</p>'}</div>
+  </div>
+  <div class="pn" style="margin-top:18px"><h3>اطبع طلب تاني</h3>${recent.length?recent.map(o=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:14px"><b>#${esc(o.id)}</b><span>ترابيزة ${o.table}</span><span style="color:var(--dim)">${hm(o.t)}</span><span style="flex:1;color:var(--mut)">${o.items.map(i=>i.q+'× '+esc(i.name)).join('، ')}</span><button class="mini" onclick="barRe('${o.id}')">اطبع</button></div>`).join(''):'<p style="color:var(--dim)">مفيش طلبات النهارده لسه</p>'}</div>`;
+}
+
 window.go=k=>{view=k;$('#side').classList.remove('on');renderAdmin()};
 window.renderAdmin=renderAdmin;
 const head=(t,s,x='')=>`<div class="topb"><div style="display:flex;gap:10px;align-items:center"><button class="mob" onclick="$('#side').classList.toggle('on')">☰</button><div><h1>${t}</h1><p>${s}</p></div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${x}</div></div>`;
