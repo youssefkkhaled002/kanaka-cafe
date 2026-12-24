@@ -2877,13 +2877,14 @@ function rerender(beep){if(beep)pendBeep=true;clearTimeout(rrT);rrT=setTimeout((
   if(lastMode==='admin'){if(!modalOpen())renderAdmin();if(pendBeep){toast('🔔 طلب جديد أو ترابيزة طالبة الحساب');try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5)}catch(x){}}}
   else if(lastMode==='site'&&!modalOpen()&&!$('#drawer').classList.contains('on'))renderSite();
   pendBeep=false},150)}
-function live(){
+let LIVE=false;
+function live(){if(LIVE)return;LIVE=true;
   sb.channel('kn-live')
    .on('postgres_changes',{event:'*',schema:'public',table:'kn_orders'},p=>{const o=p.new&&p.new.data;if(!o)return;const j=J(o);if(SNAP.o[o.id]===j)return;SNAP.o[o.id]=j;const i=DB.orders.findIndex(x=>x.id===o.id);if(i>=0)DB.orders[i]=o;else{DB.orders.unshift(o);rerender(true);return}rerender()})
    .on('postgres_changes',{event:'*',schema:'public',table:'kn_calls'},p=>{const c=p.new&&p.new.data;if(!c)return;const j=J(c);if(SNAP.c[c.id]===j)return;SNAP.c[c.id]=j;const i=DB.calls.findIndex(x=>x.id===c.id);if(i>=0)DB.calls[i]=c;else{DB.calls.unshift(c);rerender(true);return}rerender()})
    .on('postgres_changes',{event:'*',schema:'public',table:'kn_state'},p=>{const r=p.new;if(!r||!SKEYS.includes(r.k))return;const j=J(r.v);if(SNAP.s[r.k]===j)return;SNAP.s[r.k]=j;DB[r.k]=r.v;cache();rerender()})
    .subscribe();
-  if(PIN)setInterval(async()=>{if(document.hidden||!PIN)return;const b=DB.orders.length+DB.calls.filter(c=>!c.done).length,before=J([DB.orders,DB.calls]);try{await Q;await pull()}catch(e){return}
+  setInterval(async()=>{if(!PIN)return;const b=DB.orders.length+DB.calls.filter(c=>!c.done).length,before=J([DB.orders,DB.calls]);try{await Q;await pull()}catch(e){return}
     if(J([DB.orders,DB.calls])!==before)rerender(DB.orders.length+DB.calls.filter(c=>!c.done).length>b)},25000);
 }
 load();
@@ -3044,7 +3045,7 @@ const authed=()=>!!me();
 const addLog=(what)=>{DB.log.unshift({t:Date.now(),who:(me()||{}).name||'—',what});if(DB.log.length>500)DB.log.length=500};
 $('#lf').onsubmit=async e=>{e.preventDefault();const pin=$('#pin').value.trim(),bt=$('#lf button');if(!pin)return;bt.disabled=true;
   try{const u=await rpc('kn_login',{p:pin});ME=u;PIN=pin;try{sessionStorage.setItem('kn_me',J(u));sessionStorage.setItem('kn_pin',pin)}catch(x){}
-    const empty=await pull();if(empty&&isMgr()){SKEYS.forEach(k=>SNAP.s[k]='');save()}
+    const empty=await pull();if(empty&&isMgr()){SKEYS.forEach(k=>SNAP.s[k]='');save()}live();
     $('#pin').value='';view=u.role==='manager'?'today':'wboard';route()}catch(x){toast(x.message||'مفيش نت')}finally{bt.disabled=false}};
 window.logout=()=>{addLog('خرج');save();Q.then(()=>{ME=null;PIN=null;try{sessionStorage.removeItem('kn_me');sessionStorage.removeItem('kn_pin')}catch(e){}DB.staff=[];DB.log=[];location.hash=''})};
 function route(){
