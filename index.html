@@ -317,6 +317,7 @@ body.lite .feat div{background:rgba(255,250,242,.6)}
 #qrLand .op.m{background:linear-gradient(135deg,#a8263f,#8c1d35 55%,#5e1224);color:#f8f2e8;border:0;box-shadow:0 14px 30px -14px rgba(140,29,53,.8)}
 #qrLand .op.m small{color:rgba(248,242,232,.75)}#qrLand .op.m i{background:rgba(255,255,255,.14)}
 #qrLand .op.w i{background:#25d366;color:#fff}
+#qrLand .op.p i{background:linear-gradient(135deg,#2b2b6f,#4b3fb0);color:#fff;font-size:24px}
 #qrLand .op.g i{background:linear-gradient(45deg,#f9a33a,#e1306c 50%,#8a3ab9);color:#fff}
 #qrLand .ft{margin-top:18px;font-size:12px;color:#8a7770}
 
@@ -349,6 +350,10 @@ body.lite .menu-item,body.lite .mcard,body.lite .card{backdrop-filter:blur(2px)}
 
 .cnote{width:100%;margin-top:6px;padding:7px 10px;font-size:13px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--cream)}
 .inote{display:block;font-size:12px;color:var(--warn,#d9a54a);font-weight:500;margin-top:2px}
+
+#psDock{position:fixed;left:18px;bottom:18px;z-index:60;display:none;flex-direction:column;gap:8px}
+#psDock button{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:14px;border:1px solid rgba(110,100,220,.5);background:#17142e;color:#fff;font-size:15px;cursor:pointer;box-shadow:0 14px 30px -14px rgba(0,0,0,.7)}
+#psDock button b{font-size:18px}#psDock button.over{border-color:#e06a7d;color:#ffb3bf;animation:psblink 1.2s infinite}
 </style>
 </head>
 <body>
@@ -358,6 +363,7 @@ body.lite .menu-item,body.lite .mcard,body.lite .card{backdrop-filter:blur(2px)}
 <button class="op m" onclick="landGo()"><i>☕</i><span>المنيو<small>شوف الأصناف واطلب من ترابيزتك</small></span></button>
 <a class="op w" id="qlW" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></i><span>واتساب<small>كلمنا على طول</small></span></a>
 <a class="op g" id="qlG" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></i><span>انستجرام<small>تابعنا</small></span></a>
+<button class="op p" onclick="landGo();setTimeout(psGuest,150)"><i>🎮</i><span>بلايستيشن<small id="qlPs">اختار وقتك والعداد يبدأ لوحده</small></span></button>
 <div class="ft">كنكة Café · قهوة بلدي .. بطعم مختلف</div></div></div>
 <div id="site">
 <nav class="top" id="nav"><div class="wrap">
@@ -413,7 +419,7 @@ body.lite .menu-item,body.lite .mcard,body.lite .card{backdrop-filter:blur(2px)}
 
 <div class="ov" id="ov" onclick="closeCart()"></div>
 <aside class="drawer" id="drawer"><header><h3>طلبك</h3><button class="x" onclick="closeCart()">✕</button></header><div class="body" id="cBody"></div><footer id="cFoot"></footer></aside>
-<div class="tbar hidden" id="tbar"><div class="wrap"><div><b id="tbT">ترابيزة 5</b><span>اطلب من ترابيزتك</span></div><div class="bb"><button onclick="landShow()">🏠</button><button id="psBtn" onclick="psGuest()">🎮</button><button class="g" onclick="showBill()">🧾 الحساب</button></div></div></div>
+<div class="tbar hidden" id="tbar"><div class="wrap"><div><b id="tbT">ترابيزة 5</b><span>اطلب من ترابيزتك</span></div><div class="bb"><button onclick="landShow()">🏠</button><button id="psBtn" onclick="psGuest()">🎮 بلايستيشن</button><button class="g" onclick="showBill()">🧾 الحساب</button></div></div></div>
 </div>
 
 <!-- ================ LOGIN ================ -->
@@ -3022,7 +3028,7 @@ function tilt(el){
     el.style.transform=`rotateY(${(px-.5)*-18}deg) rotateX(${(py-.5)*14}deg) translateZ(10px)`;el.style.setProperty('--mx',px*100+'%');el.style.setProperty('--my',py*100+'%')});
   el.addEventListener('pointerleave',()=>el.style.transform='');
 }
-function renderLand(){if(DB.settings&&DB.settings.wa==='201000000000'){DB.settings.wa='201154223775';save()}const L=$('#qrLand');if(!TABLE){L.classList.add('hidden');return}
+function renderLand(){try{const x=TABLE&&psRun().find(y=>y.n===TABLE),q=document.getElementById('qlPs');if(q)q.textContent=x?'شغال دلوقتي — دوس تشوف الوقت':'اختار وقتك والعداد يبدأ لوحده'}catch(e){}if(DB.settings&&DB.settings.wa==='201000000000'){DB.settings.wa='201154223775';save()}const L=$('#qrLand');if(!TABLE){L.classList.add('hidden');return}
   const st=DB.settings||{},wa=String(st.wa||'').replace(/\D/g,''),ig=String(st.ig||'').replace(/^@/,'').trim();
   $('#qlT').textContent=TABLE;$('#qlW').href='https://wa.me/'+wa;$('#qlW').classList.toggle('hidden',!wa);
   $('#qlG').href=/^https?:/.test(ig)?ig:'https://instagram.com/'+ig;$('#qlG').classList.toggle('hidden',!ig);
@@ -3044,7 +3050,7 @@ function renderSite(){
   renderCart();
 }
 window.setCat=k=>{cat=k;renderSite()};
-window.addC=(id,si=0)=>{const m=mi(id);if(!m||!m.on)return;const k=id+'|'+(m.sizes?si:0);cart[k]=(cart[k]||0)+1;saveCart();renderCart();toast(`✓ ${kname(k)} اتضاف`)};
+window.addC=(id,si=0)=>{const m=mi(id);if(!m||!m.on)return;if(m.cat==='ps'){if(!TABLE)return toast('اعمل سكان للـ QR اللي على ترابيزتك عشان تبدأ الوقت');PSG.mode=m.id;return psGuest()}const k=id+'|'+(m.sizes?si:0);cart[k]=(cart[k]||0)+1;saveCart();renderCart();toast(`✓ ${kname(k)} اتضاف`)};
 window.setQ=(id,d)=>{cart[id]=(cart[id]||0)+d;if(cart[id]<=0){delete cart[id];setCN(id,'')}saveCart();renderCart()};
 const lines=()=>Object.entries(cart).map(([k,q])=>{const m=mi(k);return m?{...m,key:k,name:kname(k),price:kp(k),q}:null}).filter(Boolean);
 function renderCart(){
@@ -3089,7 +3095,7 @@ window.logout=()=>{addLog('خرج');save();Q.then(()=>{ME=null;PIN=null;try{sess
 function route(){
   const adm=location.hash==='#admin',mode=adm?(authed()?'admin':'login'):'site',ch=mode!==lastMode;lastMode=mode;
   if(!ch&&mode==='site')return;
-  $('#site').classList.toggle('hidden',mode!=='site');document.body.classList.toggle('lite',mode==='site');if(mode!=='site')$('#qrLand').classList.add('hidden');$('#ribbon').classList.toggle('hidden',mode!=='site'||!!TABLE);
+  $('#site').classList.toggle('hidden',mode!=='site');document.body.classList.toggle('lite',mode==='site');if(mode!=='site')$('#qrLand').classList.add('hidden');if(mode!=='admin'){const d=document.getElementById('psDock');if(d)d.style.display='none'}$('#ribbon').classList.toggle('hidden',mode!=='site'||!!TABLE);
   $('#login').classList.toggle('hidden',mode!=='login');$('#admin').classList.toggle('hidden',mode!=='admin');
   if(ch)closeM();if(mode==='site')renderSite();if(mode==='admin')renderAdmin();if(ch)scrollTo(0,0);
 }
@@ -3116,7 +3122,7 @@ function renderAdmin(){
   $('#side').innerHTML=`<div class="logo"><div class="seal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--gold2)"><path d="M5 9h11v4a5.5 5.5 0 0 1-11 0V9Z"/><path d="M16 10.5h1.5a2.3 2.3 0 0 1 0 4.6H16"/><path d="M8 3.5c-.8 1 .8 2-.1 3M11.5 3.5c-.8 1 .8 2-.1 3"/></svg></div><div><b style="font-size:22px;font-family:var(--ard);letter-spacing:0">كنكة</b><small>${isMgr()?'ADMIN':'STAFF'}</small></div></div>
   ${nav.map(([k,i,t,b])=>`<button class="nv ${view===k?'on':''}" onclick="go('${k}')"><span>${i}</span>${t}${b?`<span class="bd">${b}</span>`:''}</button>`).join('')}
   <div class="foot"><div class="nv" style="cursor:default"><span>👤</span>${esc(me().name)} <small style="color:var(--dim);margin-inline-start:auto">${isMgr()?'مدير':'ويتر'}</small></div><a class="nv" href="#">↗ الموقع</a><button class="nv" onclick="logout()">⎋ خروج</button></div>`;
-  ({today:vToday,wboard:vBoard,orders:vOrders,tables:vTables,inv:vInv,menu:vMenu,history:vHist,staff:vStaff,log:vLog,bar:vBar,ps:vPS})[view]();
+  ({today:vToday,wboard:vBoard,orders:vOrders,tables:vTables,inv:vInv,menu:vMenu,history:vHist,staff:vStaff,log:vLog,bar:vBar,ps:vPS})[view]();psDock();
 }
 window._seed=seed;window.save=save;Object.defineProperty(window,'DB',{get:()=>DB,set:v=>DB=v});
 
@@ -3135,7 +3141,7 @@ function psClock(x){const now=Date.now();if(x.status!=='run'){return{txt:'',over
 const psWarned={};
 setInterval(()=>{document.querySelectorAll('[data-ps]').forEach(el=>{const x=(DB.ps||[]).find(y=>y.id===el.dataset.ps);if(!x)return;const c=psClock(x);el.textContent=c.txt;el.classList.toggle('psover',c.over)});
   psRun().forEach(x=>{const e=psEnd(x);if(e&&Date.now()>=e&&!psWarned[x.id]){psWarned[x.id]=1;if(lastMode==='admin'){toast(`🎮 وقت البلايستيشن خلص — ترابيزة ${x.n}`);try{const a=new AudioContext();[0,.25,.5].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=660;g.gain.setValueAtTime(.18,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.2);o.start(a.currentTime+t);o.stop(a.currentTime+t+.2)})}catch(_){}if(!modalOpen())renderAdmin()}}});
-  const b=document.getElementById('psBtn');if(b&&TABLE){const x=psRun().find(y=>y.n===TABLE);b.textContent=x?'🎮 '+psClock(x).txt:'🎮';b.classList.toggle('g',!!x)}},1000);
+  const b=document.getElementById('psBtn');if(b&&TABLE){const x=psRun().find(y=>y.n===TABLE);b.textContent=x?'🎮 '+psClock(x).txt:'🎮 بلايستيشن';b.classList.toggle('g',!!x)}},1000);
 /* ---- guest ---- */
 window.PSG={mode:null,mins:60};
 window.psGuest=()=>{if(!TABLE)return;const x=psRun().find(y=>y.n===TABLE);if(x)return psGuestView(x);const ms=psModes();if(!ms.length)return toast('البلايستيشن مش متاح دلوقتي');PSG.mode=PSG.mode||ms[0].id;psGuestDraw()};
@@ -3181,6 +3187,7 @@ function psCard(x){const c=psClock(x),e=psEnd(x),pct=e?Math.min(100,(Date.now()-
   <div class="sumrow"><span>بدأ</span><b class="num">${hm(x.start)}</b></div><div class="sumrow"><span>اختار</span><b>${durTxt(psTot(x))}</b></div>${e?`<div class="sumrow"><span>بيخلص</span><b class="num">${hm(e)}</b></div>`:''}
   <div style="display:flex;gap:6px;margin-top:10px"><button class="mini" style="flex:1" onclick="psExt('${x.id}',15)">+15 د</button><button class="mini" style="flex:1" onclick="psExt('${x.id}',30)">+30 د</button><button class="mini" style="flex:1" onclick="psExt('${x.id}',60)">+ساعة</button></div>
   <button class="btn btn-gold" style="width:100%;margin-top:8px;padding:10px" onclick="psStop('${x.id}')">⏹ إنهاء وإضافة للحساب</button>${isMgr()?`<button class="mini" style="width:100%;margin-top:6px" onclick="psVoid('${x.id}')">🔒 إلغاء الوقت</button>`:''}</div>`}
+function psDock(){let d=document.getElementById('psDock');if(!d){d=document.createElement('div');d.id='psDock';document.body.appendChild(d)}const r=psRun();d.style.display=(lastMode==='admin'&&view!=='ps'&&r.length)?'flex':'none';d.innerHTML=r.map(x=>{const c=psClock(x);return`<button class="${c.over?'over':''}" onclick="go('ps')">🎮 <b class="num">${x.n}</b> <span class="num" data-ps="${x.id}">${c.txt}</span></button>`}).join('')}
 function psStrip(){const r=psRun();if(!r.length)return'';return`<div class="psstrip">${r.map(x=>{const c=psClock(x);return`<button class="${c.over?'over':''}" onclick="go('ps')">🎮 ترابيزة <b class="num">${x.n}</b> · <span class="num" data-ps="${x.id}">${c.txt}</span></button>`}).join('')}</div>`}
 function vPS(){const r=psRun().sort((a,b)=>(psEnd(a)||9e15)-(psEnd(b)||9e15)),done=(DB.ps||[]).filter(x=>x.status!=='run'&&dk(x.start)===today());
   $('#main').innerHTML=head('البلايستيشن','الزبون بيبدأ الوقت من الـ QR، أو انت تبدأه من هنا. لما الوقت يخلص بيرن وبيبان بالأحمر',`<button class="btn btn-gold" style="padding:10px 18px" onclick="psNew()">▶ وقت جديد</button>`)+
