@@ -3259,12 +3259,12 @@ function barCheck(){if(!PIN||!READY)return;let ch=false;
   if(!BAR.on){if(ch)barSave();return}
   DB.orders.slice().sort((a,b)=>a.t-b.t).forEach(o=>{
     if(String(o.by||'').startsWith('بلايستيشن')){BAR.done[o.id]=1;return}
-    if(!BAR.done[o.id]&&(o.t>=BAR.since||o.splitFrom)&&o.status!=='cancel'){BAR.done[o.id]=1;BAR.mv[o.id]=o.table;ch=true;if(o.splitFrom){if(BAR.done[o.splitFrom.id])barPrint({...o,_from:o.splitFrom.table},'move')}else barPrint(o,'new')}
+    if(!BAR.done[o.id]&&(o.splitFrom||(['prep','served','paid'].includes(o.status)&&(o.prepAt||o.t)>=BAR.since))&&o.status!=='cancel'){BAR.done[o.id]=1;BAR.mv[o.id]=o.table;ch=true;if(o.splitFrom){if(BAR.done[o.splitFrom.id])barPrint({...o,_from:o.splitFrom.table},'move')}else barPrint(o,'new')}
     else if(BAR.done[o.id]&&BAR.mv[o.id]&&BAR.mv[o.id]!==o.table&&!['cancel','paid'].includes(o.status)){const fr=BAR.mv[o.id];BAR.mv[o.id]=o.table;ch=true;barPrint({...o,_from:fr},'move')}
     else if(o.status==='cancel'&&BAR.done[o.id]&&!BAR.cx[o.id]){BAR.cx[o.id]=1;ch=true;barPrint(o,'cancel')}});
   if(ch)barSave()}
 setInterval(barCheck,1500);
-window.barToggle=()=>{BAR.on=!BAR.on;if(BAR.on){BAR.since=Date.now();DB.orders.forEach(o=>{BAR.done[o.id]=1;BAR.mv[o.id]=o.table;if(o.status==='cancel')BAR.cx[o.id]=1})}barSave();addLog(BAR.on?'شغّل طباعة البار على جهاز':'وقّف طباعة البار على جهاز');save();renderAdmin();toast(BAR.on?'🖨️ الطباعة شغالة — أي طلب جديد هيطلع ورقة':'الطباعة وقفت على الجهاز ده')};
+window.barToggle=()=>{BAR.on=!BAR.on;if(BAR.on){BAR.since=Date.now();DB.orders.forEach(o=>{if(o.status!=='new'){BAR.done[o.id]=1;BAR.mv[o.id]=o.table}if(o.status==='cancel')BAR.cx[o.id]=1})}barSave();addLog(BAR.on?'شغّل طباعة البار على جهاز':'وقّف طباعة البار على جهاز');save();renderAdmin();toast(BAR.on?'🖨️ الطباعة شغالة — أي طلب جديد هيطلع ورقة':'الطباعة وقفت على الجهاز ده')};
 window.barWidth=w=>{BAR.w=w;barSave();renderAdmin()};
 window.cashToggle=()=>{BAR.cash=!BAR.cash;if(BAR.cash){BAR.cashSince=Date.now();DB.orders.forEach(o=>{if(o.payId)BAR.rc[o.payId]=1})}barSave();addLog(BAR.cash?'شغّل طباعة فواتير الكاشير على جهاز':'وقّف طباعة فواتير الكاشير على جهاز');save();renderAdmin();toast(BAR.cash?'🧾 أي حساب يتقفل هيطلع فاتورته هنا':'طباعة الفواتير وقفت على الجهاز ده')};
 window.rcTest=()=>{const pid='TEST';const fake=[{id:'TEST1',table:9,items:[{id:'x',name:'عصير مانجو',price:85,q:1},{id:'y',name:'مشروبات غازية',price:40,q:1},{id:'z',name:'شيشة معسل',price:50,q:2}],total:225,svc:svcOf(225),status:'paid',pay:'كاش',payId:pid,paidAt:Date.now(),paidBy:(me()||{}).name||'',t:Date.now()}];const keep=DB.orders;DB.orders=fake.concat(keep);const h=receiptHTML(pid);DB.orders=keep;barQ.push([{id:pid,table:9},'receipt',h]);barRun()};
@@ -3272,11 +3272,11 @@ window.barTest=()=>barPrint({id:'TEST',table:7,t:Date.now(),by:'تجربة طا�
 window.barRe=id=>{const o=DB.orders.find(x=>x.id===id);if(o)barPrint(o,o.status==='cancel'?'cancel':'re')};
 function vBar(){
   const recent=DB.orders.filter(o=>o.t>Date.now()-12*36e5).slice(0,25);
-  $('#main').innerHTML=head('الطباعة','ورقة صغيرة للبار مع كل طلب، وفاتورة طويلة للكاشير مع كل حساب')+`
+  $('#main').innerHTML=head('الطباعة','ورقة البار بتطلع أول ما تدوس "ابدأ التحضير"، والفاتورة الطويلة للكاشير مع كل حساب')+`
   <div class="pn" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;border:1px solid ${BAR.on?'rgba(46,160,90,.5)':'var(--line)'}">
     <div style="font-size:44px">${BAR.on?'🟢':'⚪'}</div>
     <div style="flex:1;min-width:220px"><h3 style="margin:0">${BAR.on?'الطباعة شغالة على الجهاز ده':'الطباعة مقفولة على الجهاز ده'}</h3>
-      <p style="color:var(--mut);font-size:14px;margin:6px 0 0">${BAR.on?'سيب الصفحة دي مفتوحة. أي طلب جديد من QR أو من الويتر هيطلع ورقة، ولو المدير لغى طلب هتطلع ورقة إلغاء.':'شغّلها على الكمبيوتر اللي متوصل بطابعة البار بس، عشان الورق مايطلعش مرتين.'}</p></div>
+      <p style="color:var(--mut);font-size:14px;margin:6px 0 0">${BAR.on?'سيب الصفحة دي مفتوحة. أول ما الويتر يدوس "ابدأ التحضير" على أي طلب، ورقته بتطلع للبار على طول. ولو المدير لغى طلب بعد ما اتطبع هتطلع ورقة إلغاء.':'شغّلها على الكمبيوتر اللي متوصل بطابعة البار بس، عشان الورق مايطلعش مرتين.'}</p></div>
     <button class="btn ${BAR.on?'btn-ghost':'btn-gold'}" onclick="barToggle()">${BAR.on?'وقّف الطباعة':'🖨️ شغّل الطباعة هنا'}</button>
   </div>
   <div class="pn" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:14px;border:1px solid ${BAR.cash?'rgba(46,160,90,.5)':'var(--line)'}">
@@ -3351,7 +3351,7 @@ Object.defineProperty(window,'oF',{get:()=>oF,set:v=>oF=v});
 window.setO=(id,s)=>{const o=DB.orders.find(x=>x.id===id);if(!o)return;
   if(o.status==='cancel')return toast('الطلب ده ملغي');
   if(s==='cancel'){if(!isMgr()){renderAdmin();return toast('🔒 الإلغاء للمدير بس')}cancelO(id);return}
-  if(s==='paid'&&!o.pay){o.pay='كاش'}o.status=s;delete o.fresh;addLog(`طلب #${id} (ترابيزة ${o.table}): ${ST[s][0]}`);save();renderAdmin();toast(`#${id}: ${ST[s][0]}`)};
+  if(s==='paid'&&!o.pay){o.pay='كاش'}if(s==='prep'&&!o.prepAt){o.prepAt=Date.now();o.prepBy=(me()||{}).name||''}o.status=s;delete o.fresh;addLog(`طلب #${id} (ترابيزة ${o.table}): ${ST[s][0]}`);save();renderAdmin();toast(`#${id}: ${ST[s][0]}`)};
 window.cancelO=id=>{const o=DB.orders.find(x=>x.id===id);if(!isMgr())return toast('🔒 الإلغاء للمدير بس');
   modal(`<h3>إلغاء طلب #${esc(id)}</h3><p style="color:var(--mut);font-size:14px;margin:6px 0 14px">ترابيزة ${o.table} · ${fmt(o.total)} ج — الإلغاء بيتسجل في سجل العمليات باسمك.</p>
   <form id="cxF" style="display:grid;gap:10px"><select name="why"><option>العميل غيّر رأيه</option><option>الصنف خلص</option><option>طلب مكرر بالغلط</option><option>شكوى من العميل</option><option>سبب تاني</option></select><input name="note" placeholder="ملاحظة (اختياري)"><button class="btn btn-gold">تأكيد الإلغاء</button><button type="button" class="btn btn-ghost" onclick="closeM();renderAdmin()">رجوع</button></form>`);
@@ -3545,7 +3545,7 @@ function vBoard(){
     ${next?`<button class="btn btn-gold" style="width:100%;padding:11px;margin-top:8px" onclick="setO('${o.id}','${next}')">${nl}</button>`:`<button class="btn btn-ghost" style="width:100%;padding:11px;margin-top:8px" onclick="payTable(${o.table})">💵 الحساب</button>`}
     <div style="display:flex;gap:6px;margin-top:6px"><button class="mini" style="flex:1" onclick="moveO('${o.id}')">⇄ نقل لترابيزة تانية</button>${isMgr()?`<button class="mini" style="flex:1" onclick="cancelO('${o.id}')">🔒 إلغاء</button>`:''}</div></div>`).join('')||'<p class="empty" style="padding:24px 0">مفيش</p>'}</div>`};
   $('#main').innerHTML=head(isMgr()?'شاشة الويتر':`أهلًا يا ${esc(me().name)} 👋`,'الطلبات بتوصل هنا أول ما العميل يطلب — دوس على الزرار عشان تحرّك الطلب',`<button class="btn btn-gold" style="padding:10px 18px" onclick="wNew()">+ طلب لعميل</button>`)+callsHTML()+
-  psStrip()+`<div class="wboard">${col('new','جديد','prep','👨‍🍳 ابدأ التحضير')}${col('prep','بيتحضر','served','✓ اتقدم للترابيزة')}${col('served','اتقدم',null,'')}</div>
+  psStrip()+`<div class="wboard">${col('new','جديد','prep','👨‍🍳 ابدأ التحضير ← البار')}${col('prep','بيتحضر','served','✓ اتقدم للترابيزة')}${col('served','اتقدم',null,'')}</div>
   <p style="font-size:12px;color:var(--dim);margin-top:12px">🔒 أي طلب اتعمل مش بيتلغي غير من المدير.</p>`;
 }
 let WN={t:1,c:'hot',items:{}};
