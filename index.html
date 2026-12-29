@@ -3210,7 +3210,7 @@ const BAR=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('kn_bar')||'{}')}
 const barSave=()=>{try{const d={};Object.keys(BAR.done).slice(-400).forEach(k=>d[k]=1);BAR.done=d;const r={};Object.keys(BAR.rc||{}).slice(-300).forEach(k=>r[k]=1);BAR.rc=r;const m={};Object.keys(BAR.mv).slice(-400).forEach(k=>m[k]=BAR.mv[k]);BAR.mv=m;BAR.hist=BAR.hist.slice(0,30);localStorage.setItem('kn_bar',J(BAR))}catch(e){}};
 let barQ=[],barBusy=false;
 const LOGO=()=>{try{const v=getComputedStyle(document.documentElement).getPropertyValue('--logo');const m=v.match(/url\(["']?([^"')]+)/);return m?m[1]:''}catch(e){return''}};
-const TKCSS=w=>`@page{size:${w} auto;margin:0}*{box-sizing:border-box}body{margin:0;width:${w};padding:2.5mm 3mm 7mm;font-family:Tahoma,Arial,sans-serif;color:#000;font-size:13px;-webkit-print-color-adjust:exact}
+const TKCSS=w=>`@page{size:${w} auto;margin:0}*{box-sizing:border-box}html,body{width:100%}body{margin:0;max-width:${w};padding:1.5mm 2mm 6mm;overflow-wrap:anywhere;font-family:Tahoma,Arial,sans-serif;color:#000;font-size:13px;-webkit-print-color-adjust:exact}
   .c{text-align:center}.dash{border:0;border-top:1.5px dashed #000;margin:6px 0}.dbl{border:0;border-top:3px double #000;margin:5px 0}
   .logo{width:46%;max-width:150px;display:block;margin:0 auto 2px;filter:grayscale(1) contrast(1.6)}.lg-s{width:34px;height:34px;object-fit:cover;filter:grayscale(1) contrast(1.6);border-radius:4px}
   table{width:100%;border-collapse:collapse}tr{border:0}td,th{padding:3px 2px;vertical-align:top}th{font-size:12px;text-align:right}.n{text-align:left;white-space:nowrap;direction:ltr;font-family:Arial,sans-serif}
